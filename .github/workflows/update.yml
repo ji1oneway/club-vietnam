@@ -1,0 +1,75 @@
+name: 블로그 자동 업데이트
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'   # 30분마다
+  workflow_dispatch:          # Actions 탭에서 손으로 실행
+  push:
+    branches: [main]
+
+permissions:
+  contents: write   # 새로 가져온 글을 저장소에 저장
+  pages: write      # 홈페이지 올리기
+  id-token: write
+  models: read      # GitHub Models로 자동 번역
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+
+      - name: 블로그 새 글 가져오기
+        run: |
+          # 6시간마다 한 번은 전체 목록을 확인해 예전 글의 '판매완료' 변경도 반영합니다
+          if [ "$(date -u +%H)" = "00" ] || [ "$(date -u +%H)" = "06" ] || [ "$(date -u +%H)" = "12" ] || [ "$(date -u +%H)" = "18" ]; then
+            if [ "$(date -u +%M)" -lt 30 ]; then export FULL=1; fi
+          fi
+          python scripts/crawl.py
+
+      - name: 목록용 작은 사진 만들기
+        run: THUMB_LIMIT=300 python scripts/thumbs.py
+
+      - name: 자동 번역 (GitHub Models)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/translate.py || echo "번역은 다음 실행에서 다시 시도합니다"
+
+      - name: 바뀐 내용 저장
+        id: save
+        run: |
+          git config user.name "club-vietnam-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data site/thumbs
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "블로그 자동 업데이트 $(date -u +'%Y-%m-%d %H:%M') UTC" -q
+            git push -q
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 홈페이지 데이터 만들기
+        if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
+        run: python scripts/build.py
+
+      - uses: actions/configure-pages@v5
+        if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
+        with:
+          path: site
+      - id: deploy
+        if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
+        uses: actions/deploy-pages@v4
