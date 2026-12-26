@@ -18,9 +18,15 @@ PROMPT = ('You translate listings of a Korean military-vintage shop (Vietnam War
 def call(items, token):
     body = {'model': MODEL, 'temperature': 0.2, 'response_format': {'type': 'json_object'},
             'messages': [{'role': 'system', 'content': PROMPT}, {'role': 'user', 'content': json.dumps({str(i): s for i, s in enumerate(items)}, ensure_ascii=False)}]}
-    req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'})
-    r = json.loads(urllib.request.urlopen(req, timeout=120).read())
-    return json.loads(r['choices'][0]['message']['content'])
+    req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={'Authorization': f'Bearer {token}', 'Content-Type': 'application/json', 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'})
+    raw = urllib.request.urlopen(req, timeout=120).read().decode('utf-8', 'replace')
+    try:
+        r = json.loads(raw)
+        txt = r['choices'][0]['message']['content'].strip()
+        txt = re.sub(r'^```(?:json)?\s*|\s*```$', '', txt)
+        return json.loads(txt)
+    except Exception:
+        raise RuntimeError('예상과 다른 응답: ' + raw[:300])
 
 def main():
     token = os.environ.get('GITHUB_TOKEN') or os.environ.get('GH_MODELS_TOKEN')
@@ -42,7 +48,7 @@ def main():
         chunk = need[i:i + BATCH]
         try: res = call(chunk, token)
         except urllib.error.HTTPError as e:
-            print(f'번역 중단 (HTTP {e.code}): 다음 실행에서 이어서 합니다'); break
+            print(f'번역 중단 (HTTP {e.code}): {e.read()[:300]!r} · 다음 실행에서 이어서 합니다'); break
         except Exception as e:
             print(f'번역 실패: {e}'); break
         for j, s in enumerate(chunk):
