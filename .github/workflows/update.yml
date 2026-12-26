@@ -11,7 +11,6 @@ permissions:
   contents: write   # 새로 가져온 글을 저장소에 저장
   pages: write      # 홈페이지 올리기
   id-token: write
-  models: read      # GitHub Models로 자동 번역
 
 concurrency:
   group: update
@@ -41,9 +40,9 @@ jobs:
       - name: 목록용 작은 사진 만들기
         run: THUMB_LIMIT=300 python scripts/thumbs.py
 
-      - name: 자동 번역 (GitHub Models)
+      - name: 자동 번역 (Google Gemini)
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/translate.py || echo "번역은 다음 실행에서 다시 시도합니다"
 
       - name: 바뀐 내용 저장

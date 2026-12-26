@@ -8,7 +8,7 @@ GitHub Actions가 **30분마다** 아래 순서로 자동 실행됩니다. 컴�
 
 1. `scripts/crawl.py`: 블로그 새 글과 제목이 바뀐 글(판매완료 등)을 가져와 `data/posts.json`에 저장
 2. `scripts/thumbs.py`: 목록용 작은 사진을 `site/thumbs/`에 저장
-3. `scripts/translate.py`: 새 제목·본문을 GitHub Models로 영어·일본어 번역 (`data/tr.json`)
+3. `scripts/translate.py`: 새 제목·본문을 Google Gemini 무료 API로 영어·일본어 번역 (`data/tr.json`)
 4. `scripts/build.py`: 홈페이지가 읽는 `site/data/`를 만들고 GitHub Pages에 올림
 
 ## 아버님이 블로그에서 지키실 것
