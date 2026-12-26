@@ -8,8 +8,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TR = os.path.join(ROOT, 'data', 'tr.json')
 URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
 MODELS = [m for m in [os.environ.get('TR_MODEL'), 'gemini-3.5-flash-lite', 'gemini-flash-latest'] if m]
-BATCH = 60
-MAX_CALLS = int(os.environ.get('TR_MAX_CALLS', '5'))
+BATCH = 40
+MAX_CALLS = int(os.environ.get('TR_MAX_CALLS', '8'))
 HANGUL = re.compile('[가-힣]')
 PROMPT = ('You translate listings of a Korean military-vintage shop (Vietnam War US gear, ROK Army insignia, uniforms). '
           'Translate each Korean string into natural, concise English and Japanese for a shop website. Keep model numbers, years, sizes, '
@@ -19,7 +19,7 @@ def call(items, token, model):
     body = {'model': model, 'temperature': 0.2, 'response_format': {'type': 'json_object'},
             'messages': [{'role': 'system', 'content': PROMPT}, {'role': 'user', 'content': json.dumps({str(i): s for i, s in enumerate(items)}, ensure_ascii=False)}]}
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'})
-    raw = urllib.request.urlopen(req, timeout=120).read().decode('utf-8', 'replace')
+    raw = urllib.request.urlopen(req, timeout=180).read().decode('utf-8', 'replace')
     try:
         r = json.loads(raw)
         txt = r['choices'][0]['message']['content'].strip()
@@ -47,16 +47,19 @@ def main():
     done = 0
     for i in range(0, min(len(need), MAX_CALLS * BATCH), BATCH):
         chunk = need[i:i + BATCH]
-        try: res = call(chunk, token, models[0])
-        except urllib.error.HTTPError as e:
-            if e.code == 404 and len(models) > 1:
-                print(f'{models[0]} 사용 불가 → {models[1]}로 바꿈'); models.pop(0)
-                try: res = call(chunk, token, models[0])
-                except Exception as e2: print(f'번역 실패: {e2}'); break
-            else:
-                print(f'번역 중단 (HTTP {e.code}): {e.read()[:300]!r} · 다음 실행에서 이어서 합니다'); break
-        except Exception as e:
-            print(f'번역 실패: {e}'); break
+        res = None
+        for attempt in range(4):
+            try: res = call(chunk, token, models[0]); break
+            except urllib.error.HTTPError as e:
+                if e.code == 404 and len(models) > 1:
+                    print(f'{models[0]} 사용 불가 → {models[1]}로 바꿈'); models.pop(0); continue
+                if e.code in (429, 500, 503) and attempt < 3:
+                    print(f'구글 서버 혼잡 (HTTP {e.code}) · {30 * (attempt + 1)}초 뒤 다시 시도', flush=True); time.sleep(30 * (attempt + 1)); continue
+                print(f'번역 중단 (HTTP {e.code}): {e.read()[:200]!r} · 다음 실행에서 이어서 합니다'); break
+            except Exception as e:
+                if attempt < 3: print(f'응답 지연 · 다시 시도 ({e})', flush=True); time.sleep(15); continue
+                print(f'번역 실패: {e}')
+        if res is None: break
         for j, s in enumerate(chunk):
             v = res.get(str(j)) or {}
             if v.get('en') and v.get('ja'): tr[s] = {'en': v['en'].strip(), 'ja': v['ja'].strip()}; done += 1
