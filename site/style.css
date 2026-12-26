@@ -103,6 +103,7 @@ img{max-width:100%}
 .inq{background:#191918;color:#ecebe6;padding:20px}
 .inq h2{margin:0 0 8px;font-size:18px}
 .inq p{margin:0;font-size:15px;line-height:1.75;white-space:pre-line;color:#d3d2cc}
+.inq .phone{color:#fff;font-weight:700;font-size:18px;text-decoration:underline;text-underline-offset:4px}
 .note{font-size:13px;line-height:1.7;color:#5d5c57;margin:0}
 
 /* footer */

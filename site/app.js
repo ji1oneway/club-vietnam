@@ -17,9 +17,9 @@
       today: '최근 입고', todaySub: (n) => `최근 7일 블로그 새 글 ${n}건`, viewAll: '전체 보기 →', all: (n) => `${n}개 전체 보기 →`, avail: '판매중', sold: 'SOLD OUT · 판매완료', allCats: 'ALL CATEGORIES', catSub: '블로그 분류 그대로',
       back: '← 목록으로', home: '← 홈으로', cnt: (n) => `전체 ${n}개`, fAll: '전체', fAvail: '판매중', fSold: '판매완료', prev: '← 이전', next: '다음 →',
       res: (q) => `‘${q}’ 검색 결과`, allc: '전체 카테고리', none: '검색 결과가 없어요. 다른 단어로 찾아보세요.', photos: (n) => `사진 ${n}장`,
-      inqT: '문자로 문의하기', inqB: '[연락처]\n아침 9시 ~ 오후 8시 사이에만 문자 주세요.', inqS: '판매완료된 물건입니다', inqSB: '비슷한 물건을 찾으시면 문자로 문의해 주세요.\n[연락처] · 09:00–20:00',
+      inqT: '문자로 문의하기', inqB: '010-4597-8853\n아침 9시 ~ 오후 8시 사이에만 문자 주세요.', inqS: '판매완료된 물건입니다', inqSB: '비슷한 물건을 찾으시면 문자로 문의해 주세요.\n010-4597-8853 · 09:00–20:00',
       vid: '동영상은 블로그 원문에서 볼 수 있어요.', vidLink: '블로그에서 보기 →', note: '블로그 글의 사진과 설명을 순서대로 자동으로 가져온 내용입니다.', loading: '불러오는 중…', fail: '글을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      f1: '1995년부터 모아 온 실물 군용 빈티지.\n모든 사진은 직접 촬영합니다.', f2h: '문자 문의', f2: '[연락처] · 09:00–20:00\n가격·재고는 문자로만 안내합니다.', f3h: '배송', f3: '우체국 택배만 이용 · 예약·문화상품권 불가\n사진 무단 사용 시 민·형사상 책임을 묻습니다.', upd: (d) => `블로그와 자동 연동 · 마지막 갱신 ${d}`, sub: '세부 분류' },
+      f1: '1995년부터 모아 온 실물 군용 빈티지.\n모든 사진은 직접 촬영합니다.', f2h: '문자 문의', f2: '010-4597-8853 · 09:00–20:00\n가격·재고는 문자로만 안내합니다.', f3h: '배송', f3: '우체국 택배만 이용 · 예약·문화상품권 불가\n사진 무단 사용 시 민·형사상 책임을 묻습니다.', upd: (d) => `블로그와 자동 연동 · 마지막 갱신 ${d}`, sub: '세부 분류' },
     en: { search: 'Search items or models', ask: 'Inquire', s1: 'Collecting since', s2: 'Archived blog posts', s3: 'Vietnam War reenactment host', cta1: 'See new arrivals ↓', cta2: 'Visit our blog →',
       h: 'Original military gear,\nchosen by people who wear it', p: 'CLUB_VIETNAM has collected since 1995 and hosts the DREAM MAKER Vietnam War reenactment and military camping events. We source originals abroad and list each with its production year and measurements.',
       today: 'New arrivals', todaySub: (n) => `${n} new blog posts in the last 7 days`, viewAll: 'View all →', all: (n) => `${n} items · view all →`, avail: 'AVAILABLE', sold: 'SOLD OUT', allCats: 'ALL CATEGORIES', catSub: 'Same categories as our blog',
@@ -43,6 +43,8 @@
   let D = null; // index data
   const T = () => UI[L];
   const LI = { ko: 1, en: 2, ja: 3 };
+  const PHONE = '010-4597-8853';
+  const tel = (h) => h.split(PHONE).join(`<a class="phone" href="sms:${PHONE.replace(/-/g, '')}">${PHONE}</a>`);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (id) => document.getElementById(id);
   // 게시글 행: [id, 한국어 제목, 영어, 일본어, 날짜, 카테고리, 판매완료(0/1), 작은사진(0/1), 세부분류]
@@ -71,7 +73,7 @@
     $('catnav').innerHTML = MAIN_CATS.map((k) => `<a href="#/c/${encodeURIComponent(k)}"${cur && decodeURIComponent(cur) === k ? ' aria-current="page"' : ''}>${esc(D ? catName(k) : k)}</a>`).join('');
     const upd = D ? new Date(D.built).toLocaleString(L === 'ko' ? 'ko-KR' : L === 'ja' ? 'ja-JP' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '';
     $('foot').innerHTML = `<div><span class="logo-main">CLUB_VIETNAM</span><p>${esc(T().f1)}</p></div>
-      <div><h3>${esc(T().f2h)}</h3><p>${esc(T().f2)}</p></div>
+      <div><h3>${esc(T().f2h)}</h3><p>${tel(esc(T().f2))}</p></div>
       <div><h3>${esc(T().f3h)}</h3><p>${esc(T().f3)}\nInstagram <a href="${IG}" target="_blank" rel="noopener">@club.vietnam_official</a>\nBlog <a href="${BLOG}" target="_blank" rel="noopener">blog.naver.com/club_vietnam</a></p></div>
       <div class="upd">${esc(D ? T().upd(upd) : '')}</div>`;
   }
@@ -148,7 +150,7 @@
         <div class="meta">${esc(catName(r[5]))} · ${esc(shortDate(r[4]))}${photos ? ' · ' + esc(T().photos(photos)) : ''}</div>
         <h1>${esc(title(r))}</h1>
         ${item ? `<div class="stat${sold ? ' sold' : ''}">${esc(sold ? T().sold : T().avail)}</div>
-        <div class="inq"><h2>${esc(sold ? T().inqS : T().inqT)}</h2><p>${esc(sold ? T().inqSB : T().inqB)}</p></div>` : ''}
+        <div class="inq"><h2>${esc(sold ? T().inqS : T().inqT)}</h2><p>${tel(esc(sold ? T().inqSB : T().inqB))}</p></div>` : ''}
         <p class="note">${esc(T().note)}</p></aside></div>`);
     };
     if (!r) return shell(`<p class="empty">${esc(T().fail)}</p>`);

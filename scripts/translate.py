@@ -7,7 +7,7 @@ from build import short, CATNO
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TR = os.path.join(ROOT, 'data', 'tr.json')
 URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
-MODELS = [m for m in [os.environ.get('TR_MODEL'), 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'] if m]
+MODELS = [m for m in [os.environ.get('TR_MODEL'), 'gemini-3.5-flash-lite', 'gemini-flash-latest'] if m]
 BATCH = 60
 MAX_CALLS = int(os.environ.get('TR_MAX_CALLS', '5'))
 HANGUL = re.compile('[가-힣]')
