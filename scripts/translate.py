@@ -7,7 +7,7 @@ from build import short, CATNO
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TR = os.path.join(ROOT, 'data', 'tr.json')
 URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
-MODELS = [m for m in [os.environ.get('TR_MODEL'), 'gemini-3.5-flash-lite', 'gemini-flash-latest'] if m]
+MODELS = [m for m in [os.environ.get('TR_MODEL'), 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.5-flash'] if m]
 BATCH = 40
 MAX_CALLS = int(os.environ.get('TR_MAX_CALLS', '8'))
 HANGUL = re.compile('[가-힣]')
@@ -48,16 +48,18 @@ def main():
     for i in range(0, min(len(need), MAX_CALLS * BATCH), BATCH):
         chunk = need[i:i + BATCH]
         res = None
-        for attempt in range(4):
+        for attempt in range(6):
             try: res = call(chunk, token, models[0]); break
             except urllib.error.HTTPError as e:
                 if e.code == 404 and len(models) > 1:
                     print(f'{models[0]} 사용 불가 → {models[1]}로 바꿈'); models.pop(0); continue
-                if e.code in (429, 500, 503) and attempt < 3:
+                if e.code in (500, 503) and len(models) > 1 and attempt >= 1:
+                    print(f'{models[0]} 혼잡 → {models[1]}로 바꿔 시도', flush=True); models.append(models.pop(0)); continue
+                if e.code in (429, 500, 503) and attempt < 5:
                     print(f'구글 서버 혼잡 (HTTP {e.code}) · {30 * (attempt + 1)}초 뒤 다시 시도', flush=True); time.sleep(30 * (attempt + 1)); continue
                 print(f'번역 중단 (HTTP {e.code}): {e.read()[:200]!r} · 다음 실행에서 이어서 합니다'); break
             except Exception as e:
-                if attempt < 3: print(f'응답 지연 · 다시 시도 ({e})', flush=True); time.sleep(15); continue
+                if attempt < 5: print(f'응답 지연 · 다시 시도 ({e})', flush=True); time.sleep(15); continue
                 print(f'번역 실패: {e}')
         if res is None: break
         for j, s in enumerate(chunk):
